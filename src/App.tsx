@@ -60,9 +60,7 @@ export default function App() {
       .then(SQL => {
         if (cancelled) return
         sqlModuleRef.current = SQL
-        const db = createDatabase(SQL)
-        dbRef.current = db
-        setSchema(introspect(db))
+        open_fresh_db(SQL)
         setStatus('ready')
       })
       .catch(() => {
@@ -80,6 +78,12 @@ export default function App() {
       return createDatabase(SQL)
     }
   }, [])
+
+  const open_fresh_db = (SQL: SqlJsStatic) => {
+    dbRef.current?.close()
+    dbRef.current = createDatabase(SQL)
+    setSchema(introspect(dbRef.current))
+  }
 
   const switchLang = (next: Lang) => {
     setLang(next)
@@ -107,10 +111,7 @@ export default function App() {
   const resetDb = () => {
     const SQL = sqlModuleRef.current
     if (!SQL) return
-    dbRef.current?.close()
-    const db = createDatabase(SQL)
-    dbRef.current = db
-    setSchema(introspect(db))
+    open_fresh_db(SQL)
     setResult(null)
   }
 
@@ -132,37 +133,24 @@ export default function App() {
 
   const langToggle = (
     <div className="langToggle" role="group" aria-label="Language">
-      <button
-        type="button"
-        className={lang === 'en' ? 'langToggle__btn langToggle__btn--on' : 'langToggle__btn'}
-        onClick={() => switchLang('en')}
-      >
-        EN
-      </button>
-      <button
-        type="button"
-        className={lang === 'de' ? 'langToggle__btn langToggle__btn--on' : 'langToggle__btn'}
-        onClick={() => switchLang('de')}
-      >
-        DE
-      </button>
+      {(['en', 'de'] as const).map(code => (
+        <button
+          key={code}
+          type="button"
+          className={lang === code ? 'langToggle__btn langToggle__btn--on' : 'langToggle__btn'}
+          onClick={() => switchLang(code)}
+        >
+          {code.toUpperCase()}
+        </button>
+      ))}
     </div>
   )
 
-  if (status === 'loading') {
+  if (status !== 'ready') {
     return (
       <div className="bootScreen">
         <p className="bootTitle">SQL Playground</p>
-        <p className="bootSub">{t.bootLoading}</p>
-      </div>
-    )
-  }
-
-  if (status === 'failed') {
-    return (
-      <div className="bootScreen">
-        <p className="bootTitle">SQL Playground</p>
-        <p className="bootSub">{t.bootFailed}</p>
+        <p className="bootSub">{status === 'loading' ? t.bootLoading : t.bootFailed}</p>
       </div>
     )
   }
