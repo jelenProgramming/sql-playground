@@ -22,11 +22,7 @@ export interface CompareOutcome {
  */
 export function normalizeCell(value: SqlValue): string {
   if (value === null) return 'null'
-  if (typeof value === 'number') {
-    if (Number.isInteger(value)) return `n:${value}`
-    const rounded = value.toFixed(6).replace(/0+$/, '').replace(/\.$/, '')
-    return `n:${rounded}`
-  }
+  if (typeof value === 'number') return `n:${Number(value.toFixed(6))}` //49.800000 -> 49.8
   if (value instanceof Uint8Array) return `b:${Array.from(value).join(',')}`
   return `s:${String(value)}`
 }
