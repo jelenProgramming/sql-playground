@@ -19,7 +19,7 @@ export default function ExercisePanel({ makeDb, passed, onPass, lang, t }: Props
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [previews, setPreviews] = useState<Record<string, QueryResult>>({})
   const [checks, setChecks] = useState<Record<string, CheckResult>>({})
-  const [shownSolutions, setShownSolutions] = useState<Set<string>>(new Set())
+  const [shownSolutions, setShownSolutions] = useState<Record<string, boolean>>({})
 
   const setDraft = (id: string, sql: string) => {
     setDrafts(prev => ({ ...prev, [id]: sql }))
@@ -47,15 +47,7 @@ export default function ExercisePanel({ makeDb, passed, onPass, lang, t }: Props
   }
 
   const toggleSolution = (id: string) => {
-    setShownSolutions(prev => {
-      const next = new Set(prev)
-      if (next.has(id)) {
-        next.delete(id)
-      } else {
-        next.add(id)
-      }
-      return next
-    })
+    setShownSolutions(prev => ({ ...prev, [id]: !prev[id] })) //same pattern as drafts, keyed by exercise id
   }
 
   return (
@@ -112,7 +104,7 @@ export default function ExercisePanel({ makeDb, passed, onPass, lang, t }: Props
                       className="btnPlain"
                       onClick={() => toggleSolution(exercise.id)}
                     >
-                      {shownSolutions.has(exercise.id) ? t.hideSolution : t.showSolution}
+                      {shownSolutions[exercise.id] ? t.hideSolution : t.showSolution}
                     </button>
                   </div>
                   {check && (
@@ -123,7 +115,7 @@ export default function ExercisePanel({ makeDb, passed, onPass, lang, t }: Props
                       {check.pass ? t.correct : check.message}
                     </p>
                   )}
-                  {shownSolutions.has(exercise.id) && (
+                  {shownSolutions[exercise.id] && (
                     <pre className="solution">{exercise.solution}</pre>
                   )}
                   {preview !== undefined && (
