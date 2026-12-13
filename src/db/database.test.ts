@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createRequire } from 'node:module'
 import initSqlJs, { type SqlJsStatic } from 'sql.js'
-import { createDatabase, introspect, runQuery } from './database'
+import { createDatabase, introspect, quote_name, runQuery } from './database'
 
 const nodeRequire = createRequire(import.meta.url)
 
@@ -91,6 +91,20 @@ describe('runQuery', () => {
     if (outcome.kind === 'select') {
       expect(outcome.columns).toEqual(['b'])
       expect(outcome.values).toEqual([[2]])
+    }
+    db.close()
+  })
+})
+
+describe('quote_name', () => {
+  it('lets introspect and the sidebar query handle odd table names', () => {
+    const db = createDatabase(SQL)
+    runQuery(db, 'CREATE TABLE "order items" (id INTEGER); CREATE TABLE "my ""quoted"" table" (id INTEGER);')
+    const names = introspect(db).map(t => t.name)
+    expect(names).toContain('order items')
+    expect(names).toContain('my "quoted" table')
+    for (const name of names) {
+      expect(runQuery(db, `SELECT * FROM ${quote_name(name)} LIMIT 10;`).kind).not.toBe('error') //empty tables come back as 'write'
     }
     db.close()
   })

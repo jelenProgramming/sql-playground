@@ -48,6 +48,11 @@ export function runQuery(db: Database, sql: string): QueryResult {
   }
 }
 
+//double quotes so names like "order items" work too, a " inside the name is written as ""
+export function quote_name(name: string): string {
+  return '"' + name.replace(/"/g, '""') + '"'
+}
+
 /** Read table, column, primary key and foreign key info from sqlite_master and pragmas. */
 export function introspect(db: Database): TableInfo[] {
   const tablesRes = db.exec(
@@ -59,7 +64,7 @@ export function introspect(db: Database): TableInfo[] {
     const name = String(row[0])
 
     const fkMap = new Map<string, string>()
-    const fkRes = db.exec(`PRAGMA foreign_key_list("${name}")`)
+    const fkRes = db.exec(`PRAGMA foreign_key_list(${quote_name(name)})`)
     if (fkRes.length > 0) {
       // foreign_key_list columns: id, seq, table, from, to, ...
       for (const fk of fkRes[0].values) {
@@ -67,7 +72,7 @@ export function introspect(db: Database): TableInfo[] {
       }
     }
 
-    const colsRes = db.exec(`PRAGMA table_info("${name}")`)
+    const colsRes = db.exec(`PRAGMA table_info(${quote_name(name)})`)
     // table_info columns: cid, name, type, notnull, dflt_value, pk
     const columns: ColumnInfo[] = colsRes[0].values.map(col => ({
       name: String(col[1]),
@@ -77,7 +82,7 @@ export function introspect(db: Database): TableInfo[] {
       fkTable: fkMap.get(String(col[1])) ?? null,
     }))
 
-    const countRes = db.exec(`SELECT COUNT(*) FROM "${name}"`)
+    const countRes = db.exec(`SELECT COUNT(*) FROM ${quote_name(name)}`)
     const rowCount = Number(countRes[0].values[0][0])
 
     return { name, rowCount, columns }

@@ -4,6 +4,7 @@ import { loadSql } from './db/loadSql'
 import {
   createDatabase,
   introspect,
+  quote_name,
   runQuery,
   type QueryResult,
   type TableInfo,
@@ -117,7 +118,7 @@ export default function App() {
 
   const pickTable = (name: string) => {
     setTab('playground')
-    setSql(`SELECT * FROM ${name} LIMIT 10;`)
+    setSql(`SELECT * FROM ${quote_name(name)} LIMIT 10;`)
     window.setTimeout(() => editorRef.current?.focus(), 0)
   }
 
