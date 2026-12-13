@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { TableInfo } from '../db/database'
+import { quote_name, type TableInfo } from '../db/database'
 import type { UIStrings } from '../i18n'
 
 interface Props {
@@ -48,7 +48,7 @@ export default function SchemaSidebar({ schema, dbName, onPickTable, t }: Props)
                 type="button"
                 className="tableCount"
                 onClick={() => onPickTable(table.name)}
-                title={`SELECT * FROM ${table.name} LIMIT 10;`}
+                title={`SELECT * FROM ${quote_name(table.name)} LIMIT 10;`}
               >
                 {t.rowsBadge(table.rowCount)}
               </button>
