@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import initSqlJs, { type SqlJsStatic } from 'sql.js'
 import { createDatabase, runQuery } from '../db/database'
 import { EXERCISES, checkExercise } from './exercises'
+import { UI } from '../i18n'
 
 const nodeRequire = createRequire(import.meta.url)
 
@@ -49,14 +50,14 @@ describe('checkExercise', () => {
     const exercise = EXERCISES[0]
     const result = checkExercise(makeDb, exercise, 'SELEC nope;')
     expect(result.pass).toBe(false)
-    expect(result.message).toMatch(/SQL error/)
+    expect(result.message(UI.en)).toMatch(/SQL error/)
   })
 
   it('rejects non-SELECT statements', () => {
     const exercise = EXERCISES[0]
     const result = checkExercise(makeDb, exercise, "DELETE FROM order_items;")
     expect(result.pass).toBe(false)
-    expect(result.message).toMatch(/SELECT/)
+    expect(result.message(UI.en)).toMatch(/SELECT/)
   })
 
   it('accepts an alternative correct formulation', () => {

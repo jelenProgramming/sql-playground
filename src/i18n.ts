@@ -32,11 +32,21 @@ export interface UIStrings {
   hideSolution: string
   solved: string
   correct: string
+  noRows: string
+  refBroken: string
+  resultDiffers: string
+  columnCount: (expected: number, got: number) => string
+  rowCount: (expected: number, got: number) => string
+  rowOrder: (row: number) => string
+  rowValues: string
   bootLoading: string
   bootFailed: string
   footer: string
   diffLabels: Record<1 | 2 | 3, string>
 }
+
+//a check message is rendered later, in whatever language is active then
+export type Message = (t: UIStrings) => string
 
 export const UI: Record<Lang, UIStrings> = {
   en: {
@@ -67,6 +77,13 @@ export const UI: Record<Lang, UIStrings> = {
     hideSolution: 'Hide solution',
     solved: '✓ solved',
     correct: 'Correct. Your result matches the expected output.',
+    noRows: 'Your query returned no rows. The task needs a SELECT.',
+    refBroken: 'Internal error: the reference solution failed.',
+    resultDiffers: 'The result differs from the expected output.',
+    columnCount: (expected, got) => `Expected ${expected} column(s), got ${got}.`,
+    rowCount: (expected, got) => `Expected ${expected} row(s), got ${got}.`,
+    rowOrder: row => `Row ${row} differs from the expected result. Check your ORDER BY.`,
+    rowValues: 'Row values differ from the expected result.',
     bootLoading: 'Loading SQLite (WebAssembly)...',
     bootFailed: 'The SQLite WASM module could not be loaded. Check your connection and reload the page.',
     footer:
@@ -102,6 +119,13 @@ export const UI: Record<Lang, UIStrings> = {
     hideSolution: 'Lösung verbergen',
     solved: '✓ gelöst',
     correct: 'Richtig. Dein Ergebnis entspricht der erwarteten Ausgabe.',
+    noRows: 'Deine Abfrage hat keine Zeilen geliefert. Die Aufgabe braucht ein SELECT.',
+    refBroken: 'Interner Fehler: die Musterlösung ist fehlgeschlagen.',
+    resultDiffers: 'Das Ergebnis weicht von der erwarteten Ausgabe ab.',
+    columnCount: (expected, got) => `Erwartet ${expected} Spalte(n), erhalten ${got}.`,
+    rowCount: (expected, got) => `Erwartet ${expected} Zeile(n), erhalten ${got}.`,
+    rowOrder: row => `Zeile ${row} weicht vom erwarteten Ergebnis ab. Prüfe dein ORDER BY.`,
+    rowValues: 'Die Zeilenwerte weichen vom erwarteten Ergebnis ab.',
     bootLoading: 'SQLite (WebAssembly) wird geladen...',
     bootFailed:
       'Das SQLite-WASM-Modul konnte nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu.',

@@ -1,7 +1,7 @@
 import type { Database } from 'sql.js'
 import { runQuery } from '../db/database'
 import { compareResults } from '../lib/compare'
-import type { Localized } from '../i18n'
+import type { Localized, Message } from '../i18n'
 
 export interface Exercise {
   id: string
@@ -228,7 +228,7 @@ ORDER BY o.created_at;`,
 
 export interface CheckResult {
   pass: boolean
-  message: string
+  message: Message
 }
 
 //the user query and the solution each get their own fresh db,
@@ -241,9 +241,11 @@ export function checkExercise(
   const userDb = makeDb()
   const actual = runQuery(userDb, userSql)
   userDb.close() //runQuery never throws, so no try/finally needed to close it
-  if (actual.kind === 'error') return { pass: false, message: `SQL error: ${actual.message}` }
+  if (actual.kind === 'error') {
+    return { pass: false, message: t => `${t.sqlError}: ${actual.message}` }
+  }
   if (actual.kind === 'write') {
-    return { pass: false, message: 'Your query returned no rows. The task needs a SELECT.' }
+    return { pass: false, message: t => t.noRows }
   }
 
   const solutionDb = makeDb()
@@ -251,7 +253,7 @@ export function checkExercise(
   solutionDb.close()
   if (expected.kind !== 'select') {
     //only happens if one of the solutions above is broken
-    return { pass: false, message: 'Internal error: the reference solution failed.' }
+    return { pass: false, message: t => t.refBroken }
   }
 
   const outcome = compareResults(
@@ -260,7 +262,7 @@ export function checkExercise(
     { ordered: exercise.ordered },
   )
   if (outcome.pass) {
-    return { pass: true, message: 'Correct. Your result matches the expected output.' }
+    return { pass: true, message: t => t.correct }
   }
-  return { pass: false, message: outcome.reason ?? 'The result differs from the expected output.' }
+  return { pass: false, message: outcome.reason ?? (t => t.resultDiffers) }
 }

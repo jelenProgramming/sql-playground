@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { compareResults, normalizeCell } from './compare'
+import { UI } from '../i18n'
 
 const cols = (n: number) => Array.from({ length: n }, (_, i) => `c${i}`)
 
@@ -33,7 +34,7 @@ describe('compareResults', () => {
     const actual = { columns: cols(1), values: [[2], [1]] }
     const outcome = compareResults(expected, actual, { ordered: true })
     expect(outcome.pass).toBe(false)
-    expect(outcome.reason).toMatch(/ORDER BY/)
+    expect(outcome.reason?.(UI.en)).toMatch(/ORDER BY/)
   })
 
   it('fails on column count mismatch with a helpful reason', () => {
@@ -41,7 +42,7 @@ describe('compareResults', () => {
     const actual = { columns: cols(1), values: [['a']] }
     const outcome = compareResults(expected, actual, { ordered: false })
     expect(outcome.pass).toBe(false)
-    expect(outcome.reason).toMatch(/column/)
+    expect(outcome.reason?.(UI.en)).toMatch(/column/)
   })
 
   it('fails on row count mismatch', () => {
@@ -49,7 +50,7 @@ describe('compareResults', () => {
     const actual = { columns: cols(1), values: [[1]] }
     const outcome = compareResults(expected, actual, { ordered: false })
     expect(outcome.pass).toBe(false)
-    expect(outcome.reason).toMatch(/row/)
+    expect(outcome.reason?.(UI.en)).toMatch(/row/)
   })
 
   it('does not compare column names, only values', () => {

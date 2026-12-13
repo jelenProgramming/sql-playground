@@ -1,4 +1,5 @@
 import type { SqlValue } from 'sql.js'
+import type { Message } from '../i18n'
 
 export interface ResultSet {
   columns: string[]
@@ -12,7 +13,7 @@ export interface CompareOptions {
 
 export interface CompareOutcome {
   pass: boolean
-  reason: string | null
+  reason: Message | null
 }
 
 /**
@@ -44,13 +45,13 @@ export function compareResults(
   if (actual.columns.length !== expected.columns.length) {
     return {
       pass: false,
-      reason: `Expected ${expected.columns.length} column(s), got ${actual.columns.length}.`,
+      reason: t => t.columnCount(expected.columns.length, actual.columns.length),
     }
   }
   if (actual.values.length !== expected.values.length) {
     return {
       pass: false,
-      reason: `Expected ${expected.values.length} row(s), got ${actual.values.length}.`,
+      reason: t => t.rowCount(expected.values.length, actual.values.length),
     }
   }
 
@@ -66,8 +67,8 @@ export function compareResults(
       return {
         pass: false,
         reason: options.ordered
-          ? `Row ${i + 1} differs from the expected result. Check your ORDER BY.`
-          : 'Row values differ from the expected result.',
+          ? t => t.rowOrder(i + 1)
+          : t => t.rowValues,
       }
     }
   }

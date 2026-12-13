@@ -112,7 +112,7 @@ export default function ExercisePanel({ makeDb, passed, onPass, lang, t }: Props
                       className={check.pass ? 'checkMsg checkPass passFlash' : 'checkMsg checkFail'}
                       role="status"
                     >
-                      {check.pass ? t.correct : check.message}
+                      {check.message(t)}
                     </p>
                   )}
                   {shownSolutions[exercise.id] && (
