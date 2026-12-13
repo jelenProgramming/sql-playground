@@ -5,6 +5,7 @@ export interface Localized {
   de: string
 }
 
+//some entries are functions because the number goes in the middle of the sentence
 export interface UIStrings {
   brandSub: string
   tabPlayground: string
@@ -38,6 +39,7 @@ export interface UIStrings {
   diffLabels: Record<1 | 2 | 3, string>
 }
 
+//every text in the UI, the exercises have their own translations in exercises.ts
 export const UI: Record<Lang, UIStrings> = {
   en: {
     brandSub: 'SQLite in your browser',
@@ -109,20 +111,4 @@ export const UI: Record<Lang, UIStrings> = {
       'Gebaut von David Jelen. React, TypeScript, sql.js. Die Datenbank läuft komplett in deinem Browser, nichts wird an einen Server geschickt.',
     diffLabels: { 1: 'leicht', 2: 'mittel', 3: 'schwer' },
   },
-}
-
-export function loadStoredLang(key: string): Lang {
-  try {
-    return window.localStorage.getItem(key) === 'de' ? 'de' : 'en'
-  } catch {
-    return 'en'
-  }
-}
-
-export function storeLang(key: string, lang: Lang): void {
-  try {
-    window.localStorage.setItem(key, lang)
-  } catch {
-    // storage unavailable
-  }
 }

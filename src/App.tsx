@@ -1,17 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Database, SqlJsStatic } from 'sql.js'
-import { loadSql } from './db/loadSql'
-import {
-  createDatabase,
-  introspect,
-  runQuery,
-  type QueryResult,
-  type TableInfo,
-} from './db/database'
+import { useEffect, useRef, useState } from 'react'
+import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js'
+import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url'
+import { createDatabase, introspect, runQuery, type QueryResult, type TableInfo } from './db/database'
 import { DB_NAME } from './db/seed'
-import { loadJSON, saveJSON } from './lib/storage'
+import { loadJSON, loadLang, saveJSON, saveLang } from './lib/storage'
 import { EXERCISES } from './exercises/exercises'
-import { UI, loadStoredLang, storeLang, type Lang } from './i18n'
+import { UI, type Lang } from './i18n'
 import SchemaSidebar from './components/SchemaSidebar'
 import QueryEditor from './components/QueryEditor'
 import ResultsTable from './components/ResultsTable'
@@ -20,7 +14,7 @@ import ExercisePanel from './components/ExercisePanel'
 
 const HISTORY_KEY = 'sqlpg:history'
 const PASSED_KEY = 'sqlpg:passed'
-const LANG_KEY = 'sqlpg:lang'
+const MAX_HISTORY = 25
 
 const DEFAULT_SQL = `SELECT p.name, p.price, c.name AS category
 FROM products p
@@ -31,7 +25,7 @@ type Status = 'loading' | 'ready' | 'failed'
 type Tab = 'playground' | 'exercises'
 
 export default function App() {
-  const [lang, setLang] = useState<Lang>(() => loadStoredLang(LANG_KEY))
+  const [lang, setLang] = useState<Lang>(loadLang)
   const [status, setStatus] = useState<Status>('loading')
   const [tab, setTab] = useState<Tab>('playground')
   const [schema, setSchema] = useState<TableInfo[]>([])
@@ -39,29 +33,27 @@ export default function App() {
   const [result, setResult] = useState<QueryResult | null>(null)
   const [runCount, setRunCount] = useState(0)
   const [history, setHistory] = useState<string[]>(() => loadJSON<string[]>(HISTORY_KEY, []))
-  const [passed, setPassed] = useState<Set<string>>(
-    () => new Set(loadJSON<string[]>(PASSED_KEY, [])),
-  )
+  const [passed, setPassed] = useState<string[]>(() => loadJSON<string[]>(PASSED_KEY, []))
 
-  const sqlModuleRef = useRef<SqlJsStatic | null>(null)
+  //refs and not state, because swapping the db should not re-render anything by itself
+  const sqlRef = useRef<SqlJsStatic | null>(null)
   const dbRef = useRef<Database | null>(null)
   const editorRef = useRef<HTMLTextAreaElement>(null)
 
   const t = UI[lang]
 
   useEffect(() => {
-    document.documentElement.lang = lang
+    document.documentElement.lang = lang //so screen readers read german text as german
   }, [lang])
 
   useEffect(() => {
-    let cancelled = false
-    loadSql()
+    let cancelled = false //StrictMode runs this twice in dev, only the last run may set state
+    initSqlJs({ locateFile: () => wasmUrl }) //vite gives me the real url of the .wasm file after build
       .then(SQL => {
         if (cancelled) return
-        sqlModuleRef.current = SQL
-        const db = createDatabase(SQL)
-        dbRef.current = db
-        setSchema(introspect(db))
+        sqlRef.current = SQL
+        dbRef.current = createDatabase(SQL)
+        setSchema(introspect(dbRef.current))
         setStatus('ready')
       })
       .catch(() => {
@@ -72,25 +64,25 @@ export default function App() {
     }
   }, [])
 
-  const makeDb = useMemo(() => {
-    return () => {
-      const SQL = sqlModuleRef.current
-      if (!SQL) throw new Error('sql.js is not loaded yet')
-      return createDatabase(SQL)
-    }
-  }, [])
+  //exercises get a brand new db for every check, the playground one is never touched
+  const makeDb = () => {
+    if (!sqlRef.current) throw new Error('sql.js is not loaded yet')
+    return createDatabase(sqlRef.current)
+  }
 
   const switchLang = (next: Lang) => {
     setLang(next)
-    storeLang(LANG_KEY, next)
+    saveLang(next)
   }
 
-  const pushHistory = (query: string) => {
-    setHistory(prev => {
-      const next = [query, ...prev.filter(q => q !== query)].slice(0, 25)
-      saveJSON(HISTORY_KEY, next)
-      return next
-    })
+  const addToHistory = (query: string) => {
+    const next = [query] //newest on top
+    for (const old of history) {
+      if (old !== query) next.push(old) //same query twice only shows up once
+    }
+    if (next.length > MAX_HISTORY) next.length = MAX_HISTORY
+    setHistory(next)
+    saveJSON(HISTORY_KEY, next)
   }
 
   const runPlayground = () => {
@@ -98,72 +90,38 @@ export default function App() {
     if (!db || !sql.trim()) return
     const outcome = runQuery(db, sql)
     setResult(outcome)
-    setRunCount(n => n + 1)
-    if (outcome.kind !== 'error') {
-      pushHistory(sql.trim())
-      setSchema(introspect(db))
-    }
+    setRunCount(runCount + 1)
+    if (outcome.kind === 'error') return
+    addToHistory(sql.trim())
+    setSchema(introspect(db)) //the query might have created, dropped or filled a table
   }
 
   const resetDb = () => {
-    const SQL = sqlModuleRef.current
-    if (!SQL) return
+    if (!sqlRef.current) return
     dbRef.current?.close()
-    const db = createDatabase(SQL)
-    dbRef.current = db
-    setSchema(introspect(db))
+    dbRef.current = createDatabase(sqlRef.current)
+    setSchema(introspect(dbRef.current))
     setResult(null)
   }
 
   const pickTable = (name: string) => {
     setTab('playground')
     setSql(`SELECT * FROM ${name} LIMIT 10;`)
-    window.setTimeout(() => editorRef.current?.focus(), 0)
+    window.setTimeout(() => editorRef.current?.focus(), 0) //wait one tick so the editor exists if we were on exercises
   }
 
-  const onPass = (id: string) => {
-    setPassed(prev => {
-      if (prev.has(id)) return prev
-      const next = new Set(prev)
-      next.add(id)
-      saveJSON(PASSED_KEY, [...next])
-      return next
-    })
+  const markPassed = (id: string) => {
+    if (passed.includes(id)) return
+    const next = [...passed, id]
+    setPassed(next)
+    saveJSON(PASSED_KEY, next)
   }
 
-  const langToggle = (
-    <div className="langToggle" role="group" aria-label="Language">
-      <button
-        type="button"
-        className={lang === 'en' ? 'langToggle__btn langToggle__btn--on' : 'langToggle__btn'}
-        onClick={() => switchLang('en')}
-      >
-        EN
-      </button>
-      <button
-        type="button"
-        className={lang === 'de' ? 'langToggle__btn langToggle__btn--on' : 'langToggle__btn'}
-        onClick={() => switchLang('de')}
-      >
-        DE
-      </button>
-    </div>
-  )
-
-  if (status === 'loading') {
+  if (status !== 'ready') {
     return (
       <div className="bootScreen">
         <p className="bootTitle">SQL Playground</p>
-        <p className="bootSub">{t.bootLoading}</p>
-      </div>
-    )
-  }
-
-  if (status === 'failed') {
-    return (
-      <div className="bootScreen">
-        <p className="bootTitle">SQL Playground</p>
-        <p className="bootSub">{t.bootFailed}</p>
+        <p className="bootSub">{status === 'loading' ? t.bootLoading : t.bootFailed}</p>
       </div>
     )
   }
@@ -176,7 +134,22 @@ export default function App() {
           <span className="brandSub">{t.brandSub}</span>
         </div>
         <nav className="nav">
-          {langToggle}
+          <div className="langToggle" role="group" aria-label="Language">
+            <button
+              type="button"
+              className={lang === 'en' ? 'langToggle__btn langToggle__btn--on' : 'langToggle__btn'}
+              onClick={() => switchLang('en')}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              className={lang === 'de' ? 'langToggle__btn langToggle__btn--on' : 'langToggle__btn'}
+              onClick={() => switchLang('de')}
+            >
+              DE
+            </button>
+          </div>
           <a
             href="https://github.com/jelenProgramming/sql-playground"
             target="_blank"
@@ -216,11 +189,11 @@ export default function App() {
               className={tab === 'exercises' ? 'tab tabActive' : 'tab'}
               onClick={() => setTab('exercises')}
             >
-              {t.tabExercises} ({passed.size}/{EXERCISES.length})
+              {t.tabExercises} ({passed.length}/{EXERCISES.length})
             </button>
           </div>
 
-          {tab === 'playground' ? (
+          {tab === 'playground' && (
             <section className="playground">
               <QueryEditor
                 value={sql}
@@ -238,20 +211,22 @@ export default function App() {
                   {t.resetDb}
                 </button>
               </div>
+              {/* new key on every run remounts the div, so the fade-in plays again */}
               <div key={runCount} className="fadeUp">
                 <ResultsTable result={result} t={t} />
               </div>
               <HistoryPanel
                 history={history}
-                onPick={q => {
-                  setSql(q)
+                onPick={query => {
+                  setSql(query)
                   editorRef.current?.focus()
                 }}
                 title={t.historyTitle}
               />
             </section>
-          ) : (
-            <ExercisePanel makeDb={makeDb} passed={passed} onPass={onPass} lang={lang} t={t} />
+          )}
+          {tab === 'exercises' && (
+            <ExercisePanel makeDb={makeDb} passed={passed} onPass={markPassed} lang={lang} t={t} />
           )}
         </main>
       </div>

@@ -10,8 +10,7 @@ export interface Exercise {
   prompt: Localized
   hint: Localized
   solution: string
-  /** True when the task demands a specific row order (ORDER BY is part of the answer). */
-  ordered: boolean
+  ordered: boolean //true when ORDER BY is part of the task, then row order has to match too
 }
 
 export const EXERCISES: Exercise[] = [
@@ -231,45 +230,31 @@ export interface CheckResult {
   message: string
 }
 
-/**
- * Check a user query against an exercise. Both the user query and the
- * reference solution run on their own fresh database, so earlier
- * playground experiments can never corrupt the check.
- */
+//both queries get their own fresh database, so whatever you did in the playground
+//(or a DELETE in your answer) can't mess up the check
 export function checkExercise(
   makeDb: () => Database,
   exercise: Exercise,
   userSql: string,
 ): CheckResult {
   const userDb = makeDb()
-  try {
-    const actual = runQuery(userDb, userSql)
-    if (actual.kind === 'error') {
-      return { pass: false, message: `SQL error: ${actual.message}` }
-    }
-    if (actual.kind === 'write') {
-      return { pass: false, message: 'Your query returned no rows. The task needs a SELECT.' }
-    }
+  const solutionDb = makeDb()
+  const actual = runQuery(userDb, userSql)
+  const expected = runQuery(solutionDb, exercise.solution)
+  userDb.close() //runQuery never throws, so closing right here is safe
+  solutionDb.close()
 
-    const solutionDb = makeDb()
-    try {
-      const expected = runQuery(solutionDb, exercise.solution)
-      if (expected.kind !== 'select') {
-        return { pass: false, message: 'Internal error: the reference solution failed.' }
-      }
-      const outcome = compareResults(
-        { columns: expected.columns, values: expected.values },
-        { columns: actual.columns, values: actual.values },
-        { ordered: exercise.ordered },
-      )
-      if (outcome.pass) {
-        return { pass: true, message: 'Correct. Your result matches the expected output.' }
-      }
-      return { pass: false, message: outcome.reason ?? 'The result differs from the expected output.' }
-    } finally {
-      solutionDb.close()
-    }
-  } finally {
-    userDb.close()
+  if (actual.kind === 'error') return { pass: false, message: `SQL error: ${actual.message}` }
+  if (actual.kind === 'write') {
+    return { pass: false, message: 'Your query returned no rows. The task needs a SELECT.' }
   }
+  if (expected.kind !== 'select') {
+    return { pass: false, message: 'Internal error: the reference solution failed.' } //only if I wrote a broken solution
+  }
+
+  const outcome = compareResults(expected, actual, exercise.ordered) //the results already have columns and values
+  if (!outcome.pass) {
+    return { pass: false, message: outcome.reason ?? 'The result differs from the expected output.' }
+  }
+  return { pass: true, message: 'Correct. Your result matches the expected output.' }
 }

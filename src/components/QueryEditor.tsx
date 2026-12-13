@@ -34,12 +34,13 @@ export default function QueryEditor({
         onChange={e => onChange(e.target.value)}
         onKeyDown={e => {
           if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-            e.preventDefault()
+            //metaKey is Cmd on a mac
+            e.preventDefault() //otherwise Enter also adds a new line
             onRun()
           }
         }}
         rows={rows}
-        spellCheck={false}
+        spellCheck={false} //red squiggles under every table name aren't helpful
         autoCapitalize="off"
         autoCorrect="off"
         placeholder="SELECT * FROM products;"

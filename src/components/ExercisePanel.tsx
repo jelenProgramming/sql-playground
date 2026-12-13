@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Database } from 'sql.js'
-import { EXERCISES, checkExercise, type CheckResult } from '../exercises/exercises'
+import { EXERCISES, checkExercise, type CheckResult, type Exercise } from '../exercises/exercises'
 import { runQuery, type QueryResult } from '../db/database'
 import type { Lang, UIStrings } from '../i18n'
 import QueryEditor from './QueryEditor'
@@ -8,59 +8,48 @@ import ResultsTable from './ResultsTable'
 
 interface Props {
   makeDb: () => Database
-  passed: Set<string>
+  passed: string[]
   onPass: (id: string) => void
   lang: Lang
   t: UIStrings
 }
 
 export default function ExercisePanel({ makeDb, passed, onPass, lang, t }: Props) {
-  const [openId, setOpenId] = useState<string | null>(EXERCISES[0]?.id ?? null)
+  //everything is keyed by exercise id, so each exercise keeps its own draft and results
+  //when you open a different one and come back
+  const [openId, setOpenId] = useState<string | null>(EXERCISES[0].id)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [previews, setPreviews] = useState<Record<string, QueryResult>>({})
   const [checks, setChecks] = useState<Record<string, CheckResult>>({})
-  const [shownSolutions, setShownSolutions] = useState<Set<string>>(new Set())
+  const [shownSolutions, setShownSolutions] = useState<Record<string, boolean>>({})
 
   const setDraft = (id: string, sql: string) => {
-    setDrafts(prev => ({ ...prev, [id]: sql }))
+    setDrafts({ ...drafts, [id]: sql })
   }
 
   const runPreview = (id: string) => {
     const sql = drafts[id] ?? ''
     if (!sql.trim()) return
-    const db = makeDb()
-    try {
-      const outcome = runQuery(db, sql)
-      setPreviews(prev => ({ ...prev, [id]: outcome }))
-    } finally {
-      db.close()
-    }
+    const db = makeDb() //fresh db every time, so a DELETE you tried before does not change the next result
+    setPreviews({ ...previews, [id]: runQuery(db, sql) })
+    db.close()
   }
 
-  const runCheck = (id: string) => {
-    const exercise = EXERCISES.find(e => e.id === id)
-    const sql = drafts[id] ?? ''
-    if (!exercise || !sql.trim()) return
+  const runCheck = (exercise: Exercise) => {
+    const sql = drafts[exercise.id] ?? ''
+    if (!sql.trim()) return
     const outcome = checkExercise(makeDb, exercise, sql)
-    setChecks(prev => ({ ...prev, [id]: outcome }))
-    if (outcome.pass) onPass(id)
+    setChecks({ ...checks, [exercise.id]: outcome })
+    if (outcome.pass) onPass(exercise.id)
   }
 
   const toggleSolution = (id: string) => {
-    setShownSolutions(prev => {
-      const next = new Set(prev)
-      if (next.has(id)) {
-        next.delete(id)
-      } else {
-        next.add(id)
-      }
-      return next
-    })
+    setShownSolutions({ ...shownSolutions, [id]: !shownSolutions[id] })
   }
 
   return (
     <section className="exercises">
-      <p className="exProgress">{t.exProgress(passed.size, EXERCISES.length)}</p>
+      <p className="exProgress">{t.exProgress(passed.length, EXERCISES.length)}</p>
       <ul className="exList">
         {EXERCISES.map(exercise => {
           const isOpen = openId === exercise.id
@@ -74,12 +63,13 @@ export default function ExercisePanel({ makeDb, passed, onPass, lang, t }: Props
                 onClick={() => setOpenId(isOpen ? null : exercise.id)}
                 aria-expanded={isOpen}
               >
+                {/* difficulty 1-3 drawn as filled + empty dots, always 3 in total */}
                 <span className="exDots" aria-label={t.diffLabels[exercise.difficulty]}>
                   {'●'.repeat(exercise.difficulty)}
                   {'○'.repeat(3 - exercise.difficulty)}
                 </span>
                 <span className="exTitle">{exercise.title[lang]}</span>
-                {passed.has(exercise.id) && (
+                {passed.includes(exercise.id) && (
                   <span className="exDone" aria-label={t.solved}>
                     {t.solved}
                   </span>
@@ -104,7 +94,7 @@ export default function ExercisePanel({ makeDb, passed, onPass, lang, t }: Props
                     <button type="button" className="btnPrimary" onClick={() => runPreview(exercise.id)}>
                       {t.run}
                     </button>
-                    <button type="button" className="btnGhost" onClick={() => runCheck(exercise.id)}>
+                    <button type="button" className="btnGhost" onClick={() => runCheck(exercise)}>
                       {t.checkAnswer}
                     </button>
                     <button
@@ -112,7 +102,7 @@ export default function ExercisePanel({ makeDb, passed, onPass, lang, t }: Props
                       className="btnPlain"
                       onClick={() => toggleSolution(exercise.id)}
                     >
-                      {shownSolutions.has(exercise.id) ? t.hideSolution : t.showSolution}
+                      {shownSolutions[exercise.id] ? t.hideSolution : t.showSolution}
                     </button>
                   </div>
                   {check && (
@@ -123,7 +113,7 @@ export default function ExercisePanel({ makeDb, passed, onPass, lang, t }: Props
                       {check.pass ? t.correct : check.message}
                     </p>
                   )}
-                  {shownSolutions.has(exercise.id) && (
+                  {shownSolutions[exercise.id] && (
                     <pre className="solution">{exercise.solution}</pre>
                   )}
                   {preview !== undefined && (

@@ -2,7 +2,7 @@ import type { QueryResult } from '../db/database'
 import { displayCell, formatMs } from '../lib/format'
 import type { UIStrings } from '../i18n'
 
-const MAX_ROWS = 500
+const MAX_ROWS = 500 //a cross join can return thousands of rows, the browser doesn't need to draw them all
 
 interface Props {
   result: QueryResult | null

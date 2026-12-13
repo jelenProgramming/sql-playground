@@ -1,6 +1,5 @@
-// Sample database: a small European webshop.
-// Deliberately small enough to read at a glance, rich enough for joins,
-// aggregates, subqueries and window functions.
+//sample db: a small european webshop
+//small enough to read at a glance, big enough for joins, aggregates, subqueries and window functions
 
 export const DB_NAME = 'webshop.db'
 

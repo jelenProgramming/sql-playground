@@ -25,13 +25,13 @@ describe('compareResults', () => {
   it('passes when rows match in any order for unordered exercises', () => {
     const expected = { columns: cols(2), values: [['a', 1], ['b', 2]] }
     const actual = { columns: cols(2), values: [['b', 2], ['a', 1]] }
-    expect(compareResults(expected, actual, { ordered: false }).pass).toBe(true)
+    expect(compareResults(expected, actual, false).pass).toBe(true)
   })
 
   it('fails on wrong order when ordered comparison is required', () => {
     const expected = { columns: cols(1), values: [[1], [2]] }
     const actual = { columns: cols(1), values: [[2], [1]] }
-    const outcome = compareResults(expected, actual, { ordered: true })
+    const outcome = compareResults(expected, actual, true)
     expect(outcome.pass).toBe(false)
     expect(outcome.reason).toMatch(/ORDER BY/)
   })
@@ -39,7 +39,7 @@ describe('compareResults', () => {
   it('fails on column count mismatch with a helpful reason', () => {
     const expected = { columns: cols(2), values: [['a', 1]] }
     const actual = { columns: cols(1), values: [['a']] }
-    const outcome = compareResults(expected, actual, { ordered: false })
+    const outcome = compareResults(expected, actual, false)
     expect(outcome.pass).toBe(false)
     expect(outcome.reason).toMatch(/column/)
   })
@@ -47,7 +47,7 @@ describe('compareResults', () => {
   it('fails on row count mismatch', () => {
     const expected = { columns: cols(1), values: [[1], [2]] }
     const actual = { columns: cols(1), values: [[1]] }
-    const outcome = compareResults(expected, actual, { ordered: false })
+    const outcome = compareResults(expected, actual, false)
     expect(outcome.pass).toBe(false)
     expect(outcome.reason).toMatch(/row/)
   })
@@ -55,6 +55,6 @@ describe('compareResults', () => {
   it('does not compare column names, only values', () => {
     const expected = { columns: ['total'], values: [[10]] }
     const actual = { columns: ['sum_of_stuff'], values: [[10]] }
-    expect(compareResults(expected, actual, { ordered: false }).pass).toBe(true)
+    expect(compareResults(expected, actual, false).pass).toBe(true)
   })
 })

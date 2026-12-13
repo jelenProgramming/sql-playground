@@ -14,9 +14,10 @@ export default function HistoryPanel({ history, onPick, title }: Props) {
       <summary>
         {title} ({history.length})
       </summary>
+      {/* history never has the same query twice, so the query itself works as a key */}
       <ul className="historyList">
-        {history.map((sql, i) => (
-          <li key={`${i}-${sql.slice(0, 20)}`}>
+        {history.map(sql => (
+          <li key={sql}>
             <button type="button" className="historyItem" onClick={() => onPick(sql)}>
               {truncate(sql, 90)}
             </button>

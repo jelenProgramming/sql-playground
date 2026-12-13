@@ -10,20 +10,14 @@ interface Props {
 }
 
 export default function SchemaSidebar({ schema, dbName, onPickTable, t }: Props) {
-  const [open, setOpen] = useState<Set<string>>(
-    () => new Set(schema.length > 0 ? [schema[0].name] : []),
-  )
+  //which tables are expanded, the first one starts open so you see what a table looks like
+  const [open, setOpen] = useState<Record<string, boolean>>(() => {
+    if (schema.length === 0) return {}
+    return { [schema[0].name]: true }
+  })
 
   const toggle = (name: string) => {
-    setOpen(prev => {
-      const next = new Set(prev)
-      if (next.has(name)) {
-        next.delete(name)
-      } else {
-        next.add(name)
-      }
-      return next
-    })
+    setOpen({ ...open, [name]: !open[name] })
   }
 
   return (
@@ -37,10 +31,10 @@ export default function SchemaSidebar({ schema, dbName, onPickTable, t }: Props)
                 type="button"
                 className="tableToggle"
                 onClick={() => toggle(table.name)}
-                aria-expanded={open.has(table.name)}
+                aria-expanded={open[table.name]}
               >
                 <span className="tableCaret" aria-hidden="true">
-                  {open.has(table.name) ? '▾' : '▸'}
+                  {open[table.name] ? '▾' : '▸'}
                 </span>
                 <span className="tableName">{table.name}</span>
               </button>
@@ -53,7 +47,7 @@ export default function SchemaSidebar({ schema, dbName, onPickTable, t }: Props)
                 {t.rowsBadge(table.rowCount)}
               </button>
             </div>
-            {open.has(table.name) && (
+            {open[table.name] && (
               <ul className="colList">
                 {table.columns.map(col => (
                   <li key={col.name} className="colRow">
