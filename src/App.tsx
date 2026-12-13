@@ -100,10 +100,8 @@ export default function App() {
     const outcome = runQuery(db, sql)
     setResult(outcome)
     setRunCount(n => n + 1)
-    if (outcome.kind !== 'error') {
-      pushHistory(sql.trim())
-      setSchema(introspect(db))
-    }
+    if (outcome.kind !== 'error') pushHistory(sql.trim())
+    setSchema(introspect(db)) //statements before a failing one still ran
   }
 
   const resetDb = () => {
