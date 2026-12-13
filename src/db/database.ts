@@ -35,17 +35,35 @@ export function createDatabase(SQL: SqlJsStatic): Database {
  */
 export function runQuery(db: Database, sql: string): QueryResult {
   const started = performance.now()
+  const changesBefore = total_changes(db)
   try {
-    const results = db.exec(sql)
+    const lastSelect = run_statements(db, sql)
     const ms = performance.now() - started
-    if (results.length > 0) {
-      const last = results[results.length - 1]
-      return { kind: 'select', columns: last.columns, values: last.values, ms }
-    }
-    return { kind: 'write', rowsModified: db.getRowsModified(), ms }
+    if (lastSelect) return { kind: 'select', ...lastSelect, ms }
+    return { kind: 'write', rowsModified: total_changes(db) - changesBefore, ms }
   } catch (err) {
     return { kind: 'error', message: err instanceof Error ? err.message : String(err) }
   }
+}
+
+//not db.exec(): it drops statements with zero rows, so an empty SELECT looked like a write
+function run_statements(db: Database, sql: string): { columns: string[]; values: SqlValue[][] } | null {
+  let lastSelect = null
+  for (const stmt of db.iterateStatements(sql)) {
+    try {
+      const columns = stmt.getColumnNames(); const values: SqlValue[][] = []
+      while (stmt.step()) values.push(stmt.get())
+      if (columns.length > 0) lastSelect = { columns, values }
+    } finally {
+      stmt.free()
+    }
+  }
+  return lastSelect
+}
+
+//getRowsModified() only knows the last statement and keeps its count through DDL
+function total_changes(db: Database): number {
+  return Number(db.exec('SELECT total_changes()')[0].values[0][0])
 }
 
 //double quotes so names like "order items" work too, a " inside the name is written as ""

@@ -84,6 +84,25 @@ describe('runQuery', () => {
     db.close()
   })
 
+  it('treats a select with no matching rows as a select, not a write', () => {
+    const db = createDatabase(SQL)
+    const outcome = runQuery(db, 'SELECT name FROM products WHERE price < 0;')
+    expect(outcome.kind).toBe('select')
+    if (outcome.kind === 'select') {
+      expect(outcome.columns).toEqual(['name'])
+      expect(outcome.values).toEqual([])
+    }
+    db.close()
+  })
+
+  it('counts rows modified across all statements, and none for DDL', () => {
+    const db = createDatabase(SQL)
+    const outcome = runQuery(db, 'UPDATE products SET stock = 0 WHERE id = 1; DELETE FROM order_items WHERE id <= 2;')
+    expect(outcome).toMatchObject({ kind: 'write', rowsModified: 3 })
+    expect(runQuery(db, 'CREATE TABLE notes (id INTEGER);')).toMatchObject({ kind: 'write', rowsModified: 0 })
+    db.close()
+  })
+
   it('returns the last result set when multiple statements run', () => {
     const db = createDatabase(SQL)
     const outcome = runQuery(db, 'SELECT 1 AS a; SELECT 2 AS b;')
@@ -104,7 +123,7 @@ describe('quote_name', () => {
     expect(names).toContain('order items')
     expect(names).toContain('my "quoted" table')
     for (const name of names) {
-      expect(runQuery(db, `SELECT * FROM ${quote_name(name)} LIMIT 10;`).kind).not.toBe('error') //empty tables come back as 'write'
+      expect(runQuery(db, `SELECT * FROM ${quote_name(name)} LIMIT 10;`).kind).toBe('select')
     }
     db.close()
   })
