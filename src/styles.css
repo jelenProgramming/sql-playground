@@ -789,6 +789,21 @@ kbd {
   .brandSub {
     display: none;
   }
+
+  /* on a phone the nav doesn't fit next to the logo, so it goes on its own line */
+  .header {
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+
+  .nav a,
+  .metaValue {
+    white-space: nowrap;
+  }
+
+  .metaCell {
+    flex-wrap: wrap;
+  }
 }
 
 /* deep-teal jewel accent on editorial neutral */
