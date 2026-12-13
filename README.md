@@ -1,5 +1,7 @@
 # SQL Playground
 
+**Live:** https://sql-playground-weld.vercel.app
+
 An interactive SQL sandbox that runs entirely in the browser. SQLite is compiled to
 WebAssembly (sql.js), so every query executes locally: no server, no accounts, nothing
 sent anywhere.
@@ -26,6 +28,7 @@ My other projects show React and Laravel apps. This one fills in what they do no
 - Playground mode: run anything, including INSERT/UPDATE/DDL, then reset the database
 - Exercise mode: 12 tasks with hints, solutions, and result-set checking
 - Query history and exercise progress persisted in localStorage
+- English and German UI
 - Motion respects `prefers-reduced-motion`
 
 ## Stack
@@ -35,8 +38,8 @@ React 18, TypeScript, Vite, sql.js (SQLite 3 as WASM), Vitest, Testing Library.
 ## Run it
 
 ```bash
-npm install
-npm run dev     # local dev server
+npm ci
+npm run dev     # dev server on http://localhost:5173
 npm test        # unit tests
 npm run build   # type-check + production build
 ```
