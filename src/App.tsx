@@ -133,7 +133,7 @@ export default function App() {
 
   const langToggle = (
     <div className="langToggle" role="group" aria-label="Language">
-      {(['en', 'de'] as const).map(code => (
+      {(['en', 'de', 'sl'] as const).map(code => (
         <button
           key={code}
           type="button"
