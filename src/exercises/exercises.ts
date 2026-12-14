@@ -180,6 +180,50 @@ HAVING COUNT(*) > 2;`,
     ordered: false,
   },
   {
+    id: 'price-bands',
+    title: { en: 'Price bands', de: 'Preisklassen' },
+    difficulty: 2,
+    prompt: {
+      en: "Label every product by price: 'budget' under 40, 'mid' from 40 to 100, 'premium' above 100. Return name and label, any row order.",
+      de: "Ordne jedes Produkt nach Preis ein: 'budget' unter 40, 'mid' von 40 bis 100, 'premium' über 100. Name und Klasse, Reihenfolge egal.",
+    },
+    hint: {
+      en: 'CASE WHEN ... THEN ... ELSE ... END builds a column from conditions, checked top to bottom.',
+      de: 'CASE WHEN ... THEN ... ELSE ... END baut eine Spalte aus Bedingungen, geprüft von oben nach unten.',
+    },
+    solution: `SELECT name,
+       CASE WHEN price < 40 THEN 'budget'
+            WHEN price <= 100 THEN 'mid'
+            ELSE 'premium' END AS band
+FROM products;`,
+    ordered: false,
+  },
+  {
+    id: 'big-spenders',
+    title: { en: 'Above average spenders', de: 'Überdurchschnittliche Käufer' },
+    difficulty: 3,
+    prompt: {
+      en: 'Ignoring cancelled orders, which customers spent more in total than the average customer who ordered? Return name and total spent, any row order.',
+      de: 'Ohne stornierte Bestellungen: welche Kunden haben insgesamt mehr ausgegeben als der durchschnittliche bestellende Kunde? Name und Gesamtbetrag, Reihenfolge egal.',
+    },
+    hint: {
+      en: 'Put the per-customer totals in a CTE (WITH totals AS (...)), then compare against SELECT AVG(...) FROM totals.',
+      de: 'Lege die Summen je Kunde in eine CTE (WITH totals AS (...)) und vergleiche mit SELECT AVG(...) FROM totals.',
+    },
+    solution: `WITH totals AS (
+  SELECT o.customer_id, SUM(oi.quantity * oi.unit_price) AS spent
+  FROM orders o
+  JOIN order_items oi ON oi.order_id = o.id
+  WHERE o.status != 'cancelled'
+  GROUP BY o.customer_id
+)
+SELECT c.name, t.spent
+FROM totals t
+JOIN customers c ON c.id = t.customer_id
+WHERE t.spent > (SELECT AVG(spent) FROM totals);`,
+    ordered: false,
+  },
+  {
     id: 'country-avg',
     title: { en: 'Average basket per country', de: 'Durchschnittlicher Warenkorb je Land' },
     difficulty: 3,
