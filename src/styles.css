@@ -10,9 +10,9 @@
   --error: #9d3b3b;
   --ok: #2e5d43;
   --ok-bg: #e9efe9;
-  --sans: 'Geist Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --mono: 'Geist Mono', ui-monospace, 'Cascadia Code', 'Fira Code', Consolas, monospace;
-  --serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace; /*system mono, the editor reads like the user's own terminal*/
+  --serif: var(--sans);
 }
 
 * {
