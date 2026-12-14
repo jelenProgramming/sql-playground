@@ -30,6 +30,7 @@ export interface UIStrings {
   checkAnswer: string
   showSolution: string
   hideSolution: string
+  nextExercise: string
   solved: string
   correct: string
   noRows: string
@@ -75,6 +76,7 @@ export const UI: Record<Lang, UIStrings> = {
     checkAnswer: 'Check answer',
     showSolution: 'Show solution',
     hideSolution: 'Hide solution',
+    nextExercise: 'Next exercise',
     solved: '✓ solved',
     correct: 'Correct. Your result matches the expected output.',
     noRows: 'Your query returned no rows. The task needs a SELECT.',
@@ -117,6 +119,7 @@ export const UI: Record<Lang, UIStrings> = {
     checkAnswer: 'Antwort prüfen',
     showSolution: 'Lösung zeigen',
     hideSolution: 'Lösung verbergen',
+    nextExercise: 'Nächste Übung',
     solved: '✓ gelöst',
     correct: 'Richtig. Dein Ergebnis entspricht der erwarteten Ausgabe.',
     noRows: 'Deine Abfrage hat keine Zeilen geliefert. Die Aufgabe braucht ein SELECT.',

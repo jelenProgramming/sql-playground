@@ -54,10 +54,11 @@ export default function ExercisePanel({ makeDb, passed, onPass, lang, t }: Props
     <section className="exercises">
       <p className="exProgress">{t.exProgress(passed.size, EXERCISES.length)}</p>
       <ul className="exList">
-        {EXERCISES.map(exercise => {
+        {EXERCISES.map((exercise, index) => {
           const isOpen = openId === exercise.id
           const check = checks[exercise.id]
           const preview = previews[exercise.id]
+          const next = EXERCISES[index + 1] //undefined on the last one
           return (
             <li key={exercise.id} className="exItem">
               <button
@@ -106,6 +107,11 @@ export default function ExercisePanel({ makeDb, passed, onPass, lang, t }: Props
                     >
                       {shownSolutions[exercise.id] ? t.hideSolution : t.showSolution}
                     </button>
+                    {check?.pass && next && (
+                      <button type="button" className="btnPlain" onClick={() => setOpenId(next.id)}>
+                        {t.nextExercise}
+                      </button>
+                    )}
                   </div>
                   {check && (
                     <p
