@@ -11,7 +11,7 @@
   --ok: #2e5d43;
   --ok-bg: #e9efe9;
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
-  --mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace; /*system mono, the editor reads like the user's own terminal*/
+  --code: 'Lucida Console', 'Courier New', monospace; /* only for typed code: a plain zero, no dot or slash */
   --serif: var(--sans);
 }
 
@@ -23,6 +23,7 @@ html,
 body {
   margin: 0;
   padding: 0;
+  font-variant-numeric: tabular-nums; /* numbers line up without a monospace font */
 }
 
 body {
@@ -57,7 +58,7 @@ code,
 kbd,
 pre,
 .editor {
-  font-family: var(--mono);
+  font-family: var(--code);
 }
 
 /* ---------- boot ---------- */
@@ -189,7 +190,6 @@ pre,
 }
 
 .dbLabel {
-  font-family: var(--mono);
   font-size: 13px;
   color: var(--muted);
   text-transform: lowercase;
@@ -232,7 +232,6 @@ pre,
 }
 
 .tableName {
-  font-family: var(--mono);
   font-size: 14px;
 }
 
@@ -265,16 +264,12 @@ pre,
   font-size: 12.5px;
 }
 
-.colName {
-  font-family: var(--mono);
-}
 
 .colType {
   color: var(--muted);
 }
 
 .badge {
-  font-family: var(--mono);
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -444,7 +439,6 @@ kbd {
 }
 
 .metaValue {
-  font-family: var(--mono);
   font-size: 16px;
 }
 
@@ -473,7 +467,6 @@ kbd {
   top: 0;
   background: var(--surface);
   text-align: left;
-  font-family: var(--mono);
   font-weight: 600;
   font-size: 12.5px;
   padding: 9px 12px;
@@ -484,7 +477,6 @@ kbd {
 .results td {
   padding: 7px 12px;
   border-top: 1px solid var(--border);
-  font-family: var(--mono);
   white-space: nowrap;
 }
 
@@ -509,7 +501,7 @@ kbd {
 .writeBox {
   border-top: 1px solid var(--border);
   padding-top: 16px;
-  font-family: var(--mono);
+  font-family: var(--code);
   font-size: 14px;
 }
 
@@ -568,7 +560,7 @@ kbd {
   display: block;
   width: 100%;
   text-align: left;
-  font-family: var(--mono);
+  font-family: var(--code);
   font-size: 12.5px;
   color: var(--muted);
   padding: 8px 2px;
@@ -631,7 +623,6 @@ kbd {
 }
 
 .exDone {
-  font-family: var(--mono);
   font-size: 12px;
   color: var(--ok);
   white-space: nowrap;
