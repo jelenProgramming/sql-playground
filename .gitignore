@@ -3,4 +3,3 @@ dist
 .vercel
 *.local
 .DS_Store
-.claude/
