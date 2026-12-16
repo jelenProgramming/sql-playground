@@ -60,7 +60,7 @@ export default function SchemaSidebar({ schema, dbName, onPickTable, t }: Props)
                     <span className="colName">{col.name}</span>
                     <span className="colType">{col.type.toLowerCase()}</span>
                     {col.pk && <span className="badge">pk</span>}
-                    {col.fkTable && <span className="badge badgeFk">{`fk → ${col.fkTable}`}</span>}
+                    {col.fkTable && <span className="badge badgeFk">{`fk: ${col.fkTable}`}</span>}
                   </li>
                 ))}
               </ul>

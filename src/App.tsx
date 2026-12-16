@@ -169,7 +169,7 @@ export default function App() {
             target="_blank"
             rel="noopener noreferrer"
           >
-            Source ↗
+            Source
           </a>
           <a
             href="https://portfolio-green-zeta-25.vercel.app"
